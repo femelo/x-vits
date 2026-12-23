@@ -320,7 +320,7 @@ def fix_voiceless(prosody, phoneme_ids, id_to_symbol, max_vfrac=0.4):
 
 # Vowels and sonorants: voiced in every language espeak covers (the length mark
 # belongs to the vowel before it).
-VOICED = set("aeiouyɑɐɒæəɘɚɛɜɝɞɨɪʊʌɔøœɯɤʏɵɶɑ̃mnŋɲɴlɫɹrɾɽʀʁjwʋɥʎʟː")
+VOICED = set("aeiouyɑɐɒæəɘɚɛɜɝɞɨɪʊʌɔøœɯɤʏɵɶɑ̃mnŋɲɴlɫɹrɾɽʀʁjwʋɥʎʟːᵊ")
 PAD = "_"
 
 

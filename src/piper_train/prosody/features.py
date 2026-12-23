@@ -18,7 +18,7 @@ N_CHANNELS = 3  # legacy default (no vocal-effort channel)
 
 
 VOICELESS = set("ptkqʔfθsʃçxχħhɸʂɕʍɬ") | {"ts", "tʃ", "tɕ", "ʈʂ"}
-VOICED = set("aeiouyɑɐɒæəɘɚɛɜɝɞɨɪʊʌɔøœɯɤʏɵɶmnŋɲɴlɫɹrɾɽʀʁjwʋɥʎʟː")
+VOICED = set("aeiouyɑɐɒæəɘɚɛɜɝɞɨɪʊʌɔøœɯɤʏɵɶmnŋɲɴlɫɹrɾɽʀʁjwʋɥʎʟːᵊ")
 
 
 def fix_voicing_np(prosody: np.ndarray, symbols, max_vfrac: float = 0.4) -> np.ndarray:
@@ -64,11 +64,12 @@ STRESS_MARKS = set("ˈˌ")
 def cap_stress_frames(frames: np.ndarray, symbols, cap: float) -> np.ndarray:
     """Stress marks carry frames in Piper's token grid but no sound of their own; a long one
     is heard as an extra vowel ("PM" -> "P-E-M").  Cap them at ``cap`` frames and give the
-    excess to the next vowel or sonorant (within 4 tokens), so the timing is kept."""
+    excess to the next vowel or sonorant (within 10 tokens), so the timing is kept."""
     f = np.asarray(frames, np.float32).copy()
     for i, s in enumerate(symbols):
         if s in STRESS_MARKS and f[i] > cap:
-            for j in range(i + 1, min(i + 5, len(symbols))):
+            # 10 tokens: an IPA mark stands before the whole onset (ˈstr…), pads in between
+            for j in range(i + 1, min(i + 11, len(symbols))):
                 if symbols[j] in VOICED:
                     f[j] += f[i] - cap
                     f[i] = cap

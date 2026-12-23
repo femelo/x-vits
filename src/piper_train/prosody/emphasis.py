@@ -238,7 +238,7 @@ def param_energy(offsets, params, scale=1.0, style=None, key="energy"):
 
 
 # sonorants (besides vowels) that can carry lengthening without distortion
-SONORANTS = set("mnŋɲɴlɫɹrɾɽʀʁjwʋɥʎʟː")
+SONORANTS = set("mnŋɲɴlɫɹrɾɽʀʁjwʋɥʎʟːᵊ")
 
 
 def apply_param_template(offsets, params, scale=1.0, style=None, symbols=None, obstruent_dur=0.3):
