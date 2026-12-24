@@ -26,10 +26,11 @@ optionally in a chosen **style** and with **emphasis** on the words that matter.
 
 ## 🤗 Try it in 30 seconds
 
-Two ready-made voices are on the Hugging Face Hub, each with audio samples comparing plain Piper, x-vits and the recordings:
+Three ready-made voices are on the Hugging Face Hub, each with audio samples comparing plain Piper, x-vits and the recordings:
 
 - **[fdemelo/x-vits](https://huggingface.co/fdemelo/x-vits)**: English (Expresso ex02), six styles, CC BY-NC 4.0.
 - **[fdemelo/x-vits-thorsten-emotional](https://huggingface.co/fdemelo/x-vits-thorsten-emotional)**: German (Thorsten-Voice), eight emotions, CC0.
+- **[fdemelo/x-vits-clone496-emotional](https://huggingface.co/fdemelo/x-vits-clone496-emotional)**: Dutch (synthetic data), four styles, CC BY-NC 4.0. Needs the `o2i` extra, below.
 
 ```python
 from xvits.runtime import XVits
@@ -41,6 +42,14 @@ sf.write("hello.wav", audio, voice.sample_rate)
 ```
 
 (Needs `pip install "x-vits @ git+https://github.com/femelo/x-vits"` and `libespeak-ng1`. Each voice inherits the license of its data.)
+
+The Dutch voice doesn't use eSpeak. It reads its text with [orthography2ipa](https://github.com/TigreGotico/orthography2ipa)
+(Python 3.11 or newer):
+
+```bash
+pip install "x-vits[o2i] @ git+https://github.com/femelo/x-vits"
+xvits-speak --model fdemelo/x-vits-clone496-emotional --text "Bedankt voor je hulp!" --style happy --out hallo.wav
+```
 
 ## ✨ What you get
 
@@ -115,6 +124,14 @@ UTMOS is not reported: it's trained on English and rates Thorsten's own recordin
 The voice is published as [fdemelo/x-vits-thorsten-emotional](https://huggingface.co/fdemelo/x-vits-thorsten-emotional).
 
 <sub>¹ Correlation of the synthesised pitch contour with the real recording of the same sentence, on 129 held-out sentences, averaged over two seeds (the voice cannot know the exact take, so this is a lower bound on naturalness). ² Whisper WER (small.en for English, large-v3-turbo otherwise). ³ Automatic MOS; it rates audio quality, not prosody. Design choices were also guided by informal (mostly blind) listening tests with a single listener. Treat those as anecdotal, and run your own.</sub>
+
+### What's new in 0.4
+
+- **Voices without eSpeak:** a voice whose config says `"phoneme_type": "orthography2ipa"` gets its phonemes from orthography2ipa (`o2i` extra). It can ship its own word readings: the config key `pronunciation` names a JSON file next to `config.json`.
+- **Per-style exaggeration and pace:** `style_guidance` and `style_length_scale` in `runtime.json` replace `pp_guidance` and `length_scale` for the styles they list.
+- **Existing voices sound the same:** eSpeak stays the default, and the published English and German voices give bit-identical audio with 0.3 and 0.4.
+
+Voices that use orthography2ipa or the per-style settings need the 0.4 runtime.
 
 ### What's new in 0.3
 
@@ -237,10 +254,10 @@ Example configs: [`configs/expresso_ex02.sh`](configs/expresso_ex02.sh) (English
 |---|---|---|
 | style | `--style NAME` | one of the voice's styles; none gives a neutral mix |
 | style strength | `style_strength=` / `--style-strength` | one dial for the style exaggeration: 0 none, 1 the voice default, 2 double |
-| style exaggeration | `guidance=` / `--guidance`, default from `pp_guidance` | `"timing,pitch,energy,effort"`; default `"1.0,2.0,4.0,1.0"` |
+| style exaggeration | `guidance=` / `--guidance`, default from `pp_guidance` | `"timing,pitch,energy,effort"`; default `"1.0,2.0,4.0,1.0"`; per style `style_guidance` |
 | emphasis strength | `emphasis_scale=` / `--emphasis-scale` | multiplies the emphasis shape (pitch peak, lengthening, loudness); 1.0 = the average real emphasis, default 1.5 |
 | emphasis source | `--emphasis auto\|marked\|none` | auto uses marks if present, otherwise the student |
-| pace | `--length-scale` | >1 is slower |
+| pace | `--length-scale`, per style `style_length_scale` | >1 is slower |
 | variety | `temperature=` / `--temperature`, default from `pp_temperature` | `"timing,pitch,energy"`; default `"0.8,0.7,1.0"`; higher is livelier but riskier |
 | whispering | `unvoiced_styles` | styles rendered without voicing; set by the recipe from the data |
 | voicing | `voicing_fix` | voicing follows the phonemes (default on) |
@@ -274,7 +291,7 @@ to port.
 
 - Single speaker, single language per voice: that's the design. Multi-speaker checkpoints aren't supported yet.
 - Styles need labels. Emphasis and prominence don't.
-- The base checkpoint must use the same phoneme set as your data (any eSpeak language works).
+- The base checkpoint must use the same phoneme set as your data (any eSpeak language works, or orthography2ipa).
 - Voices trained on Expresso are **CC BY-NC 4.0**, so not for commercial use. Check your data's license.
 - The numbers above come from one speaker. Please share yours!
 

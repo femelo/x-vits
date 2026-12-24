@@ -189,7 +189,8 @@ class XVits:
         sidx = self._style_index(style)
         temp_s = temperature or d["style_temperature"].get(style, d["pp_temperature"])
         temp = np.array(per_channel(temp_s, self.n_targets), np.float32).reshape(1, -1, 1)
-        gg = [1.0 + style_strength * (g - 1.0) for g in per_channel(guidance or d["pp_guidance"], self.n_targets)]
+        guidance = guidance or d.get("style_guidance", {}).get(style, d["pp_guidance"])
+        gg = [1.0 + style_strength * (g - 1.0) for g in per_channel(guidance, self.n_targets)]
         guidance = gg[0] if len(set(gg)) == 1 else gg
         n_steps = int(steps or d["pp_steps"])
         y, noise0 = self._sample_prosody(x, mask, sidx, temp, guidance, n_steps, rng)
@@ -231,7 +232,7 @@ class XVits:
             spk = self.spk["g"][si][None, :, None].astype(np.float32)
         z = (rng.standard_normal((1, 2, len(ids))) * d["noise_scale_w"]).astype(np.float32)
         logw = self.dur.run(None, {"x": x, "x_mask": mask, "z": z, "h_add": h_add})[0]
-        ls = d["length_scale"] if length_scale is None else length_scale
+        ls = length_scale if length_scale is not None else d.get("style_length_scale", {}).get(style, d["length_scale"])
         w = np.exp(logw) * mask * d_mul.reshape(1, 1, -1)
         w_ceil = (np.ceil(w * ls) * mask).astype(np.float32)
         stress_cap = d.get("stress_max_frames")

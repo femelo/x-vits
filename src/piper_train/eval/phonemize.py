@@ -1,16 +1,26 @@
 """Text -> Piper phoneme ids using ``espeak-phonemizer`` (needs libespeak-ng), or, when the
-voice config says ``"phoneme_type": "orthography2ipa"``, the phoonnx frontend the voice was
-trained with (needs phoonnx and orthography2ipa).
+voice config says ``"phoneme_type": "orthography2ipa"``, with ``o2i_frontend`` (needs the
+``o2i`` extra).
 
 Layout follows Piper: BOS, then each phoneme followed by a pad id, then EOS.
 """
 
 import json
 import logging
+import shutil
 from pathlib import Path
 from typing import List, Optional
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def copy_voice_config(src: Path, dst: Path) -> None:
+    """Copy a voice's config.json together with the word readings it names, if any."""
+    src, dst = Path(src), Path(dst)
+    shutil.copy(src, dst)
+    name = json.loads(src.read_text(encoding="utf-8")).get("pronunciation")
+    if name:
+        shutil.copy(src.parent / name, dst.parent / name)
 
 
 class PiperPhonemizer:
@@ -18,13 +28,10 @@ class PiperPhonemizer:
         config = json.load(open(config_json, encoding="utf-8"))
         self.frontend = None
         if config.get("phoneme_type") == "orthography2ipa":
-            # same text -> phonemes code as phoonnx preprocessing (keeps punctuation)
-            from phoonnx_train.evaluation.scorer import build_encoder
-            from scriptconv.frontend import Stages
+            from .o2i_frontend import O2IFrontend
 
-            self.voice = voice or config["lang_code"]
-            self.frontend, _, lang, _, _ = build_encoder(config)
-            self._stages = Stages(lang=lang)
+            self.frontend = O2IFrontend(config, Path(config_json).parent, voice)
+            self.voice = self.frontend.lang
             self._set_ids(config)
             return
         from espeak_phonemizer import Phonemizer
@@ -41,7 +48,7 @@ class PiperPhonemizer:
 
     def phonemes(self, text: str) -> List[str]:
         if self.frontend is not None:
-            return list("".join(self.frontend.phonemize_flat(text, self._stages)).strip())
+            return self.frontend.phonemes(text)
         out = self.phonemizer.phonemize(text, voice=self.voice, keep_clause_breakers=True)
         return list(out.replace("\n", " ").strip())
 

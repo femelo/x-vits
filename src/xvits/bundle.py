@@ -34,6 +34,9 @@ class Bundle:
             # at 4 the happy/laughing Expresso styles came out ~3 dB brighter than the speaker
             "pp_guidance": "1.0,2.0,4.0,1.0",
             "style_temperature": {"happy": "0.8,0.9,1.0"},
+            # per-style replacements for pp_guidance and length_scale
+            "style_guidance": {},              # e.g. {"happy": "1.0,5,5,1.0"}
+            "style_length_scale": {},          # e.g. {"neutral": 1.2}
             "template_scale": 1.5,
             "prominence_threshold": 0.5,
             "pp_steps": 16,
@@ -68,16 +71,19 @@ class Bundle:
     def synth_args(self, style: Optional[str] = None, emphasis: str = "predicted") -> List[str]:
         """Flags for ``python -m piper_train.eval.synthesize``.
 
-        style: a style name, 'label' (each eval row's 'category'), or None.
+        style: a style name, 'label' (each eval row's 'category'; per-style guidance
+        and length scale don't apply then), or None.
         emphasis: 'predicted' (student + template), 'marked' (template on the
         rows' *marks*), or 'none'.
         """
         d = self.defaults
+        guidance = d["style_guidance"].get(style, d["pp_guidance"])
+        length = d["style_length_scale"].get(style, d["length_scale"])
         t = d["style_temperature"].get(style, d["pp_temperature"]) if style not in (None, "label") else d["pp_temperature"]
         a = ["--checkpoint", self.voice, "--prosody-predictor", self.predictor,
-             "--pp-temperature", t, "--pp-guidance", d["pp_guidance"], "--pp-steps", str(d["pp_steps"]),
+             "--pp-temperature", t, "--pp-guidance", guidance, "--pp-steps", str(d["pp_steps"]),
              "--pp-durations", "sdp", "--noise-scale", str(d["noise_scale"]),
-             "--noise-scale-w", str(d["noise_scale_w"]), "--length-scale", str(d["length_scale"])]
+             "--noise-scale-w", str(d["noise_scale_w"]), "--length-scale", str(length)]
         if d["voicing_fix"]:
             a += ["--pp-voicing-fix"]
         if self.speakers:

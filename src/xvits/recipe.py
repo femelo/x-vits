@@ -25,7 +25,6 @@ import json
 import logging
 import random
 import re
-import shutil
 import subprocess
 import sys
 import time
@@ -97,8 +96,11 @@ def last_ckpt(root: Path) -> Path:
 
 
 def data_language(config: str) -> str:
-    """ISO language of the voice from its eSpeak voice ("en-us" -> "en", "de" -> "de")."""
-    voice = json.loads(Path(config).read_text(encoding="utf-8")).get("espeak", {}).get("voice", "en-us")
+    """ISO language of the voice from its eSpeak voice ("en-us" -> "en", "de" -> "de"), or from
+    ``lang_code`` when it doesn't use eSpeak ("nl-NL" -> "nl")."""
+    cfg = json.loads(Path(config).read_text(encoding="utf-8"))
+    fallback = cfg.get("lang_code", "en-us") if cfg.get("phoneme_type") == "orthography2ipa" else "en-us"
+    voice = cfg.get("espeak", {}).get("voice", fallback)
     return voice.split("-")[0].split("_")[0]
 
 
@@ -153,7 +155,9 @@ def stage_data(run: Run):
             row["marked"] = marks[utt]
         rows.append(row)
     (d / "dev_set.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
-    shutil.copy(a.base_config, d / "config.json")
+    from piper_train.eval.phonemize import copy_voice_config
+
+    copy_voice_config(a.base_config, d / "config.json")
     n_train = sum(1 for _ in open(d / "train" / "dataset.jsonl"))
     return run.finish("data", {"train": str(d / "train"), "dev": str(d / "dev"), "dev_set": str(d / "dev_set.jsonl"),
                                "config": str(d / "config.json"), "marks": str(d / "marks.csv") if marks else None,

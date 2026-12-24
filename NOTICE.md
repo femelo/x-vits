@@ -6,6 +6,10 @@
 | [VITS](https://github.com/jaywalnut310/vits) (Jaehyeon Kim) | `src/piper_train/vits/` (via Piper) | MIT |
 | [Silero VAD](https://github.com/snakers4/silero-vad) model | `src/piper_train/norm_audio/models/silero_vad.onnx` | MIT |
 
+The optional `o2i` extra installs [orthography2ipa](https://github.com/TigreGotico/orthography2ipa),
+scriptconv and text2spoken (Apache-2.0). `src/piper_train/eval/o2i_frontend.py` sets them up like
+[phoonnx](https://github.com/TigreGotico/phoonnx) (Apache-2.0).
+
 Not included, but used at run time if you enable the evaluation stage:
 [UTMOS](https://github.com/tarepan/SpeechMOS) (MIT; loaded from torch hub, or from a local
 checkout given by `SPEECHMOS_DIR`) and

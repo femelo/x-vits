@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "x-vits"
-version = "0.3.0"
+version = "0.4.0"
 description = "Expressive prosody for Piper/VITS voices: styles, emphasis and natural intonation in a 25M-parameter model."
 readme = "README.md"
 license = { text = "MIT" }
@@ -32,6 +32,13 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# voices with "phoneme_type": "orthography2ipa" (needs Python >= 3.11).  Pinned: other versions
+# read some words differently from the voice's training data.
+o2i = [
+  "orthography2ipa==10.3.6a3",
+  "scriptconv[phonemizers]==0.0.4a227",
+  "text2spoken==0.0.2a329",
+]
 eval = ["transformers", "jiwer"]   # UTMOS + Whisper WER in the recipe's eval stage
 dev = ["pytest", "ruff"]
 

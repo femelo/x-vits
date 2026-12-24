@@ -276,7 +276,9 @@ def export(bundle_path: Path, out: Path, verify: bool = False, text: str = None)
         np.savez(out / "speakers.npz", g=emb.numpy(), dp_g=dp_g.numpy())
         files["speakers"] = "speakers.npz"
 
-    shutil.copy(b.config, out / "config.json")
+    from piper_train.eval.phonemize import copy_voice_config
+
+    copy_voice_config(b.config, out / "config.json")
     if b.template:
         shutil.copy(b.template, out / "emphasis_template.json")
         files["template"] = "emphasis_template.json"
